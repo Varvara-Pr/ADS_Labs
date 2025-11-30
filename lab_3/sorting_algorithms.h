@@ -1,0 +1,53 @@
+﻿#pragma once
+#include <vector>
+#include <iostream>
+#include "LinkedList.h"
+
+struct stats {
+    size_t comparison_count = 0;
+    size_t copy_count = 0;
+
+    stats& operator+=(const stats& other) {
+        comparison_count += other.comparison_count;
+        copy_count += other.copy_count;
+        return *this;
+    }
+};
+
+template <typename T>
+stats comb_sort(std::vector<T>& vec) {
+    stats result;
+    size_t n = vec.size();
+    if (n < 2) return result;
+
+    size_t gap = n;
+    bool swapped = true;
+
+    while (gap > 1 || swapped) {
+        gap = (gap * 10) / 13;
+        if (gap < 1) gap = 1;
+
+        swapped = false;
+
+        for (size_t i = 0; i + gap < n; i++) {
+            result.comparison_count++;
+            if (vec[i] > vec[i + gap]) {
+                std::swap(vec[i], vec[i + gap]);
+                result.copy_count += 3;
+                swapped = true;
+            }
+        }
+    }
+    return result;
+}
+
+template <typename T>
+std::ostream& operator<<(std::ostream& os, const std::vector<T>& vec) {
+    os << "[";
+    for (size_t i = 0; i < vec.size(); ++i) {
+        os << vec[i];
+        if (i < vec.size() - 1) os << ", ";
+    }
+    os << "]";
+    return os;
+}
