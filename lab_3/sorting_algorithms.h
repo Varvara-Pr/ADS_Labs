@@ -15,6 +15,34 @@ struct stats {
 };
 
 template <typename T>
+stats insertion_sort(LinkedList<T>& list) {
+    stats s;
+
+    for (size_t i = 1; i < list.size(); ++i) {
+        T key = list[i];
+        s.copy_count++;
+
+        size_t j = i;
+
+        while (j > 0) {
+            s.comparison_count++;
+            if (list[j - 1] <= key) {
+                break;
+            }
+
+            list[j] = list[j - 1];
+            s.copy_count++;
+           -- j;
+        }
+
+        list[j] = key;
+        s.copy_count++;
+    }
+
+    return s;
+}
+
+template <typename T>
 stats comb_sort(std::vector<T>& vec) {
     stats result;
     size_t n = vec.size();
