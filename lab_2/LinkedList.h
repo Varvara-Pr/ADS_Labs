@@ -15,12 +15,12 @@ template <typename T>
 class LinkedList {
 private:
     Node<T>* _head;
-    size_t _size;
 
 public:
-    LinkedList() : _head(nullptr), _size(0) {}
 
-    LinkedList(const LinkedList& other) : _head(nullptr), _size(other._size)
+    LinkedList() : _head(nullptr) {}
+
+    LinkedList(const LinkedList& other) : _head(nullptr)
     {
         if (!other._head) return;
 
@@ -43,7 +43,7 @@ public:
         _head->prev = iter;
     }
 
-    LinkedList(size_t count, T min_val, T max_val, unsigned int seed) : _head(nullptr), _size(0) {
+    LinkedList(size_t count, T min_val, T max_val, unsigned int seed) : _head(nullptr) {
 
         if (min_val > max_val) {
             throw std::invalid_argument("min_val > max_val");
@@ -73,17 +73,24 @@ public:
         }
     }
 
-    ~LinkedList() {
-        while (_size > 0) {
-            pop_head();
+    ~LinkedList()
+    {
+        if (_head)
+        {
+            _head->prev->next = nullptr;
+            while (_head->next)
+            {
+                _head = _head->next;
+                delete _head->prev;
+            }
+            delete _head;
         }
+        _head = nullptr;
     }
 
     LinkedList& operator=(const LinkedList& other) {
         if (this != &other) {
-            while (_size > 0) {
-                pop_head();
-            }
+            this->~LinkedList();
 
             if (other._head != nullptr) {
                 Node<T>* current = other._head;
@@ -111,8 +118,6 @@ public:
             node->next = _head;
             _head->prev = node;
         }
-
-        ++_size;
     }
 
     void push_tail(const LinkedList& other) {
@@ -147,7 +152,7 @@ public:
 
         Node<T>* node = _head;
 
-        if (_size == 1) {
+        if (_head->next == _head) {
             _head = nullptr;
         }
         else {
@@ -158,7 +163,6 @@ public:
         }
 
         delete node;
-        --_size;
     }
 
     void pop_tail() {
@@ -173,14 +177,32 @@ public:
         if (_head == nullptr) return;
 
         Node<T>* cur = _head;
-        size_t orig = _size;
+        bool found = true;
 
-        for (size_t i = 0; i < orig; ++i) {
-            Node<T>* next = cur->next;
+        while (found) {
+            found = false;
 
-            if (cur->data == value) {
+            Node<T>* start = cur;
+            do {
+                if (cur->data == value) {
+                    found = true;
+                    break;
+                }
+                cur = cur->next;
+            } while (cur != start);
+
+            if (found) {
                 if (cur == _head) {
-                    pop_head();
+                    if (_head->next == _head) {
+
+                        delete _head;
+                        _head = nullptr;
+                        return;
+                    }
+                    else {
+                        pop_head();
+                        cur = _head;
+                    }
                 }
                 else {
                     Node<T>* p = cur->prev;
@@ -188,31 +210,71 @@ public:
                     p->next = n;
                     n->prev = p;
                     delete cur;
-                    --_size;
+                    cur = n;
                 }
             }
-
-            if (_size == 0) break;
-            cur = next;
         }
     }
 
-    void reverse() {
-        if (_size < 2) return;
-
-        Node<T>* cur = _head;
-
-        for (size_t i = 0; i < _size; ++i) {
-            Node<T>* t = cur->next;
-            cur->next = cur->prev;
-            cur->prev = t;
-            cur = t;
+    T& operator[](size_t index) {
+        if (index >= size()) {
+            throw std::out_of_range("index out of range");
         }
+        Node<T>* cur = _head;
+        for (size_t i = 0; i < index; ++i) {
+            cur = cur->next;
+        }
+        return cur->data;
+    }
 
-        _head = _head->next;
+    const T& operator[](size_t index) const {
+        if (index >= size()) {
+            throw std::out_of_range("index out of range");
+        }
+        Node<T>* cur = _head;
+        for (size_t i = 0; i < index; ++i) {
+            cur = cur->next;
+        }
+        return cur->data;
     }
 
     size_t size() const {
-        return _size;
+        if (_head == nullptr) return 0;
+
+        size_t count = 0;
+        Node<T>* current = _head;
+        do {
+            ++count;
+            current = current->next;
+        } while (current != _head);
+
+        return count;
     }
 };
+
+template<typename T>
+void reverse(LinkedList<T>& list) {
+    if (list.size() < 2) return;
+
+    LinkedList<T> temp;
+    for (size_t i = 0; i < list.size(); ++i) {
+        temp.push_head(list[i]);
+    }
+    list = temp;
+}
+
+template <typename T>
+std::ostream& operator<<(std::ostream& os, const LinkedList<T>& list) {
+    if (list.size() == 0) {
+        os << "[]";
+        return os;
+    }
+
+    os << "[";
+    for (size_t i = 0; i < list.size(); ++i) {
+        os << list[i];
+        if (i < list.size() - 1) os << ", ";
+    }
+    os << "]";
+    return os;
+}
